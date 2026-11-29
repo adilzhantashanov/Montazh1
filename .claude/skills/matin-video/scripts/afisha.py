@@ -1406,35 +1406,104 @@ def cmd_raskadrovka(a):
     print(cp)
 
 
+def bauble_sprite(d, col):
+    S = 3
+    im = Image.new("RGBA", (d * S, int(d * 1.25) * S), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    top = int(d * 0.25) * S
+    dr.ellipse((0, top, d * S - 1, top + d * S - 1), fill=col + (255,))
+    hl = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hl)
+    for k in range(10):
+        r = int(d * S * (0.30 - k * 0.026))
+        cx, cy = int(d * S * 0.36), top + int(d * S * 0.34)
+        hd.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 255, 255, 14 + k * 4))
+    hl = Image.composite(hl, Image.new("RGBA", im.size, (0, 0, 0, 0)), im.split()[3])
+    im = Image.alpha_composite(im, hl)
+    dr.rectangle((d * S * 0.4, top - 14 * S, d * S * 0.6, top + 4 * S), fill=(214, 170, 80, 255))
+    im = im.resize((d, int(d * 1.25)), Image.LANCZOS)
+    a = np.asarray(im).astype(np.float32) / 255
+    return Sprite(a)
+
+
 def make_cover(R):
     plan = R.plan
-    fr = Frame(R.bg[(R.bg.shape[0] - H) // 2:(R.bg.shape[0] - H) // 2 + H, (R.bg.shape[1] - W) // 2:(R.bg.shape[1] - W) // 2 + W].copy())
+    oy, ox = (R.bg.shape[0] - H) // 2, (R.bg.shape[1] - W) // 2
+    fr = Frame(R.bg[oy:oy + H, ox:ox + W].copy())
     R.P.bokeh(fr, 3.0)
-    fr.over(Sprite(R.rays), W / 2, 1000, 0.35, add=True)
-    fr.over(R.halo, W / 2, 1000, 0.45, scale=1.2, add=True)
-    sp = R.cut.get("host")
+    # отшашу (статикалық)
+    fw = Fireworks([(0.0, 230, 190, 110, 0.55), (0.15, 860, 200, 110, 0.55), (0.05, 120, 1240, 90, 0.5)], seed=12)
+    lay = fw.layer(0.55)
+    if lay is not None:
+        fr.f += lay * 0.85
+    gold_bgr = (236, 190, 90)
+    # іліп қойылған шарлар
+    for (x, L, d, col) in ((95, 170, 90, (150, 18, 26)), (205, 90, 70, (220, 170, 70)), (985, 160, 90, (14, 90, 58)), (880, 80, 66, (150, 18, 26))):
+        lay2 = np.zeros((H, W), np.float32)
+        cv2.line(lay2, (x, 0), (x, L), 1.0, 2, cv2.LINE_AA)
+        fr.f = fr.f * (1 - lay2[..., None] * 0.8) + lay2[..., None] * np.array(gold_bgr, np.float32) / 255 * 0.8
+        fr.over(bauble_sprite(d, col), x, L + d * 0.55, 1.0)
+    # тақырып
+    fr.over(R.logo, W / 2, 300, 1.0, scale=0.46)
+    fr.over(R.logo_sub, W / 2, 357, 1.0, scale=0.72)
+    title = plan.get("cover_title", ["Жаңа 2027 жылды", "бізбен бірге қарсыла!"])
+    A = fit_text(title[0], SERIF_I, 128, 980, wght=900)
+    B = fit_text(title[1], SERIF_I, 104, 1000, wght=800)
+    fr.over(R.halo, W / 2, 520, 0.25, scale=1.2, add=True)
+    fr.over(A, W / 2, 470)
+    fr.over(B, W / 2, 590)
+    # жүргізуші (толық бойы) + жарық
+    fr.over(Sprite(R.rays), 330, 1020, 0.35, add=True)
+    fr.over(R.halo, 330, 1060, 0.45, scale=1.0, add=True)
+    sp = R.cut.get("host2")
     if sp is not None:
-        fr.over(sp, W / 2, 1180, 1.0, scale=900 / sp.w)
-    fr.over(R.logo, W / 2, 285, 1.0, scale=0.5)
-    fr.over(R.logo_sub, W / 2, 345, 1.0, scale=0.75)
-    vi = R.find("venue")
-    sc = R.sc[vi]
-    A = fit_text(sc["line2"], SERIF, 128, 940, wght=900)
-    B = fit_text(sc["line3"], SERIF, 175, 1000, wght=900)
-    fr.over(A, W / 2, 480)
-    fr.over(B, W / 2, 640)
-    di = R.find("dates")
-    d = R.sc[di]
-    tx = text_sprite(d["big"] + " " + d["small"], SERIF, 74, 900, kind="dark", shadow=0)
-    pl = plate_sprite(tx.w - 30, 130, 30, "gold", 8)
-    pl = compose(pl, tx, pl.w / 2, pl.h / 2)
-    fr.over(pl, W / 2, 1530)
+        s = 980 / sp.h
+        fr.over(sp, 320, 1150, 1.0, scale=s)
+    # оң жақ: мәліметтер
+    X, CW = 790, 470
+    sc = {k["kind"]: k for k in R.sc}
+
+    def plate_with(lines, kind, h):
+        sprites = [fit_text(t, f, px, CW - 70, wght=wg, kind=kd, shadow=0.0 if kd == "dark" else 0.5) for (t, f, px, wg, kd) in lines]
+        pl = plate_sprite(CW, h, 34, kind, 9)
+        boxes = []
+        for sp_ in sprites:
+            ys = np.where(sp_.fill.max(1) > 0.3)[0]
+            boxes.append((ys[0], ys[-1]))
+        gap = 22
+        tot = sum(b - a for a, b in boxes) + gap * (len(boxes) - 1)
+        y = pl.h / 2 - tot / 2
+        for sp_, (a, b) in zip(sprites, boxes):
+            ink_c = (a + b) / 2
+            pl = compose(pl, sp_, pl.w / 2, y + (b - a) / 2 + (sp_.h / 2 - ink_c))
+            y += (b - a) + gap
+        return pl
+    d = sc["dates"]
+    P1 = plate_with([(d["big"], SERIF, 120, 900, "dark"), (d["small"], SERIF, 62, 800, "dark")], "gold", 230)
+    fr.over(P1, X, 820)
+    p = sc["price"]
+    val = "{:,}".format(p["value"]).replace(",", " ")
+    P2 = plate_with([(val, SERIF, 110, 900, "dark"), (p["small"], SERIF, 58, 800, "dark")], "gold", 215)
+    fr.over(P2, X, 1065)
+    z = sc["prize"]
+    zv = "{:,}".format(z["value"]).replace(",", " ")
+    P3 = plate_with([(z["top"], SERIF_I, 52, 800, "gold"), (zv + " " + z["small"], SERIF, 74, 900, "gold"),
+                     (z["ribbon"], SERIF, 44, 800, "cream")], "red", 250)
+    fr.over(P3, X, 1325)
+    h = sc["host"]
+    L1 = fit_text(h["label"], SERIF_I, 46, CW, wght=800, kind="cream", shadow=0.9)
+    L2 = fit_text(h["name"], SERIF_I, 92, CW - 10, wght=900)
+    fr.over(L1, X, 1500)
+    fr.over(L2, X, 1575)
+    # сыйлықтар
+    for (g, x, y, k) in ((R.gifts[0], 110, 1660, 0.9), (R.gifts[1], 215, 1700, 0.8), (R.gifts[2], 960, 1690, 0.85)):
+        fr.over(g, x, y, 1.0, scale=k)
+    for (x, y, sc_) in ((110, 700, 0.9), (965, 640, 0.7), (560, 760, 0.6), (190, 1400, 0.7), (640, 1470, 0.8), (1000, 1210, 0.6), (520, 960, 0.5)):
+        fr.over(R.star, x, y, 0.95, scale=sc_, add=True)
     snow = R.P.snow_layer(3.0)
     fr.f += (1 - fr.f) * snow[..., None] * 0.9
     fr.f *= R.vign
-    fr.over(R.border, W / 2, H / 2, 0.75)
-    for (x, y) in ((180, 760), (900, 820), (230, 1380), (860, 1420)):
-        fr.over(R.star, x, y, 0.9, add=True)
+    fr.over(R.border, W / 2, H / 2, 0.8)
     return (np.clip(fr.f, 0, 1) * 255).astype(np.uint8)
 
 
