@@ -556,7 +556,7 @@ class Afisha:
                 if ws and ws[-1]["w"].isdigit() and len(w["w"].strip(".,!")) == 3 and w["w"][:3].isdigit():
                     ws[-1] = dict(ws[-1], w=ws[-1]["w"] + "\u00a0" + w["w"], e=w["e"], a=ws[-1]["a"] or w["a"])
                 else:
-                    ws.append(dict(w))
+                    ws.append(dict(w, w=w["w"].replace("—", " —")))
             for ch in M.chunk_words(ws, max_words=4, max_chars=24):
                 self.subs.append(ch)
 
