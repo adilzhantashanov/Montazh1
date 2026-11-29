@@ -43,7 +43,7 @@ def cmd_voice(a):
         t += float(sc.get("pre", 0.5))
         wp = os.path.join(wd, "scene%02d.wav" % i)
         txt = MT.strip_stars(sc.get("tts") or sc["text"])
-        MT.tts_piper(txt, wp, vc.get("speaker", 1), vc.get("speed", 1.0))
+        tts(txt, wp, vc)
         dur, _ = MT.wav_info(wp)
         tmpf = os.path.join(wd, "t.txt")
         open(tmpf, "w", encoding="utf-8").write(sc["text"])
@@ -65,11 +65,25 @@ def cmd_voice(a):
         track[i0:i0 + len(x)] += x[:max(0, len(track) - i0)]
     pk = np.abs(track).max() or 1
     track = track / pk * 0.89
-    write_wav(os.path.join(wd, "voice.wav"), track, sr)
+    vp = os.path.join(wd, "voice.wav")
+    write_wav(vp, track, sr)
+    if vc.get("fx"):
+        tmp = vp + ".fx.wav"
+        M.run(["ffmpeg", "-v", "error", "-y", "-i", vp, "-af", vc["fx"] + ",atrim=0:%.3f" % total, "-ar", str(sr), "-ac", "1", tmp])
+        os.replace(tmp, vp)
     M.jsave(os.path.join(wd, "timeline.json"), {"dur": round(total, 3), "scenes": scenes})
     print("дауыс дайын: %.1f сек" % total)
     for sc, tl in zip(plan["scenes"], scenes):
         print("  %5.1f–%5.1f  [%s] %s" % (tl["s"], tl["e"], sc["kind"], MT.strip_stars(sc["text"])[:60]))
+
+
+def tts(text, out_wav, vc):
+    from piper import SynthesisConfig
+    v, _ = MT.piper_voice()
+    cfg = SynthesisConfig(speaker_id=int(vc.get("speaker", 0)), length_scale=1.0 / float(vc.get("speed", 1.0)),
+                          noise_scale=vc.get("noise_scale"), noise_w_scale=vc.get("noise_w"))
+    with wave.open(out_wav, "wb") as wf:
+        v.synthesize_wav(text, wf, syn_config=cfg)
 
 
 def write_wav(path, x, sr):
