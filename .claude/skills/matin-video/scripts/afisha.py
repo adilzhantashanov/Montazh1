@@ -1215,7 +1215,7 @@ def make_sfx(R, path, sr=48000):
         Rr[i:i + m] += s[:m] * vol * gr * 1.41
 
     def bell(f0, dur=2.2, bright=1.0):
-        x = np.arange(int(dur * sr)) / sr
+        x = np.arange(int(3.2 * sr)) / sr
         s = np.zeros_like(x)
         for k, (ratio, amp, dec) in enumerate(((1, 1, 2.2), (2.0, 0.5, 3.0), (2.76, 0.45, 4.0), (5.40, 0.25 * bright, 6.0), (8.93, 0.12 * bright, 9.0))):
             s += amp * np.sin(2 * np.pi * f0 * ratio * x) * np.exp(-x * dec)
@@ -1329,7 +1329,8 @@ def make_sfx(R, path, sr=48000):
         if k == "gifts":
             ts = R.wfind(i, "сыйлық", st + 1.0)
             for j in range(3):
-                add(ts + j * 0.22 + 0.45, thud(0.8) + bell(880 * (1 + 0.25 * j), 1.2) * 0.4, 1.0, -0.3 + 0.3 * j)
+                add(ts + j * 0.22 + 0.45, thud(0.8), 1.0, -0.3 + 0.3 * j)
+                add(ts + j * 0.22 + 0.45, bell(880 * (1 + 0.25 * j), 1.2) * 0.4, 1.0, -0.3 + 0.3 * j)
         if k == "poster":
             add(st + 0.1, shimmer(0.8), 1.0, 0)
         if k == "cta":
