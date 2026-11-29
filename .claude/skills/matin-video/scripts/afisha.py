@@ -1519,6 +1519,8 @@ def _render_part(args):
                           "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
     for k in range(f0, f1):
         p.stdin.write(R.frame(k / FPS).tobytes())
+        if (k - f0) % 60 == 0:
+            print("  %s: %d/%d" % (os.path.basename(out), k - f0, f1 - f0), flush=True)
     p.stdin.close()
     p.wait()
     return out
@@ -1535,7 +1537,7 @@ def cmd_render(a):
     nw = max(1, (os.cpu_count() or 2))
     step = (nf + nw - 1) // nw
     parts = [(a.plan, wd, k, min(nf, k + step), os.path.join(wd, "part%02d.mp4" % j)) for j, k in enumerate(range(0, nf, step))]
-    with mp.get_context("fork").Pool(len(parts)) as pool:
+    with mp.get_context("spawn").Pool(len(parts)) as pool:
         outs = pool.map(_render_part, parts)
     lst = os.path.join(wd, "parts.txt")
     open(lst, "w").write("".join("file '%s'\n" % os.path.abspath(o) for o in outs))
