@@ -34,6 +34,9 @@ git commit -m "<не жасалды>" && git push
 - **Раскадровка/обложка**: сілтемені ашады → сурет көрінеді → басып тұрып «Суретті сақтау».
 - **Видео**: «⋯» немесе «Download raw file» → iPhone: «Файлдар» → «Жүктеулер» → видео → «Бөлісу» → «Видеоны сақтау». Android: «Жүктеулер».
 
+## HyperFrames (қосымша)
+`.claude/skills/` ішінде HeyGen-нің HyperFrames скиллдері бар (`hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `style-sampling`, `reverse-any-video` т.б.) — HTML-ден видео жасау. Пайдаланушы «HyperFrames» десе немесе моушн-графика/анимациялы видео сұраса — `hyperframes` скиллін оқы. CLI орнатуды қажет етпейді: `npx -y hyperframes@latest …` (вертикаль: `init <аты> --non-interactive --skip-skills --resolution=portrait`). Жобаны `.hyperframes/` ішінде жаса (коммит жасама), дайын видеоны `Дайын/`-ға көшір. Жоғарыдағы ережелер (сұрақтар → раскадровка → мақұлдау) мұнда да міндетті.
+
 ## Бұлттағы ережелер
 - Рендер әрқашан `--max-mb 90` және **фонда** (run_in_background). 1 минут видеоға ≈ 1–3 минут.
 - `.montazh/`, `.matin/` және сілтемемен жүктелген бастапқы видеоны коммит жасама.
