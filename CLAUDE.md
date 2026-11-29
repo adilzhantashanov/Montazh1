@@ -40,6 +40,9 @@ git commit -m "<не жасалды>" && git push
 ## Remotion (қосымша)
 `.claude/skills/remotion-*` — Remotion скиллдері (React арқылы видео). Пайдаланушы «Remotion» десе — алдымен `remotion-best-practices` скиллін оқы. Жоба: `npx -y create-video@latest --yes --blank --no-tailwind .remotion/<аты>` (2–3 мин, коммит жасама), тік видео үшін композицияны 1080×1920 қой, рендер: `npx remotion render <Comp> out.mp4` (фонда), дайынын `Дайын/`-ға көшір. Studio-ны (браузер) пайдаланушы телефоннан аша алмайды — оның орнына кадр суретін (`npx remotion still`) жібер. Жоғарыдағы ережелер (сұрақтар → раскадровка → мақұлдау) мұнда да міндетті.
 
+## ghost-editor (қосымша)
+`.claude/skills/ghost-editor` — сөйлеп тұрған видеоны 19 стильде монтаждайтын скилл (Clean OS, Caption News, Whiteboard, Kinetic doc т.б.). Пайдаланушы «ghost-editor» немесе осы стильдердің бірін атаса — осыны қолдан. Скилл Mac-қа арналған, бұлтта (Linux) тексерілмеген. Оның `SKILL.md`-ындағы `~/.claude/skills/ghost-editor` жолын осы жобадағы `.claude/skills/ghost-editor` деп оқы. Сессия басында: `bash .claude/skills/ghost-editor/scripts/doctor.sh`; MISS болса: `pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q openai-whisper opencv-python-headless google-genai yt-dlp`, `apt-get install -y tesseract-ocr tesseract-ocr-rus`, `python3 -I .claude/skills/ghost-editor/scripts/library_restore.py`. Кілттер: ElevenLabs (`api.elevenlabs.io`) мен Gemini ортаның network secrets-інде; `.env`-ке тек жалған мән жаз (прокси нағызымен ауыстырады). Жоғарыдағы ережелер (сұрақтар → раскадровка → мақұлдау) мұнда да міндетті.
+
 ## Бұлттағы ережелер
 - Рендер әрқашан `--max-mb 90` және **фонда** (run_in_background). 1 минут видеоға ≈ 1–3 минут.
 - `.montazh/`, `.matin/` және сілтемемен жүктелген бастапқы видеоны коммит жасама.
